@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Progres Kalistenik 12 Minggu</title>
+<style>
+:root{--bg:#e8ecef;--card:#fff;--ink:#14263d;--mute:#56667a;--line:#c9d2db;--bar:#ffc414;--on:#14263d;--go:#16805a;--warn:#b3401f}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0f1b2b;--card:#182840;--ink:#edf2f7;--mute:#9fb0c4;--line:#31445f;--go:#4cc495;--warn:#ff9a76}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif;padding:0 14px 110px}
+main{max-width:560px;margin:auto}
+h1,h2{font-family:"Arial Narrow","Roboto Condensed",sans-serif;line-height:1.05;margin:0}
+h1{font-size:2.5rem;padding:22px 0 4px}
+h2{font-size:1.5rem;margin:22px 0 8px}
+p{margin:4px 0;color:var(--mute)}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1.5px solid var(--line);background:var(--card);border-radius:10px;min-height:44px;padding:6px 10px}
+button:focus-visible,input:focus-visible{outline:3px solid var(--bar);outline-offset:2px}
+input,textarea{width:100%;background:transparent;border:1.5px solid var(--line);border-radius:8px;padding:8px}
+.grid{display:grid;grid-template-columns:34px repeat(5,1fr);gap:4px;background:var(--card);padding:10px;border-radius:16px;margin-top:12px;align-items:center;font-size:.8rem;text-align:center}
+.grid button{min-height:30px;padding:0;border-radius:5px;position:relative;overflow:hidden}
+.grid button i{position:absolute;left:0;bottom:0;top:0;background:var(--bar);z-index:0}
+.grid button.sel{border:2.5px solid var(--ink)}
+.meter{height:12px;border-radius:9px;background:var(--line);overflow:hidden;margin:10px 0 2px}
+.meter i{display:block;height:100%;background:var(--bar);transition:width .3s}
+.days{display:flex;gap:5px;margin-top:14px}
+.days button{flex:1;padding:4px 0;font-size:.85rem}
+.days .sel{background:var(--bar);border-color:var(--bar);color:#14263d;font-weight:700}
+.ex{background:var(--card);border-radius:14px;padding:12px 14px;margin:10px 0;border-left:6px solid var(--line)}
+.ex.done{border-left-color:var(--go)}
+.ex b{font-size:1.05rem}
+.ex small{display:block;color:var(--mute)}
+.sets{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.sets button{width:48px;height:48px;border-radius:50%;font-weight:700}
+.sets button.on{background:var(--bar);border-color:var(--bar);color:#14263d}
+.note{background:var(--card);border-radius:12px;padding:10px 14px;margin:10px 0;border:2px dashed var(--bar)}
+#timer{position:fixed;left:0;right:0;bottom:0;background:var(--on);color:#fff;padding:10px;display:flex;gap:6px;justify-content:center;align-items:center}
+#timer button{background:transparent;border-color:#ffffff55;color:#fff}
+#clock{font-size:1.7rem;font-weight:700;min-width:72px;font-variant-numeric:tabular-nums;color:var(--bar)}
+label{display:block;margin:10px 0 4px;font-weight:600}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<h1>Progres Kalistenik</h1>
+<p>12 minggu, dari fondasi menuju intermediate.</p>
+<div class="meter"><i id="total"></i></div>
+<p id="totalText"></p>
+<div class="grid" id="grid"></div>
+<div class="days" id="days"></div>
+<section id="session" aria-live="polite"></section>
+
+<h2>Tes kemampuan</h2>
+<div id="targets"></div>
+
+<h2>Aturan progres</h2>
+<p>Utamakan teknik. Tambah repetisi dulu, baru beban atau tingkat kesulitan. Jangan gagal total di setiap set.</p>
+<p>Hentikan gerakan jika bahu atau siku sakit. Kalau tidak sanggup 5 hari, hapus sementara hari Sabtu.</p>
+
+<h2>Cadangan data</h2>
+<p id="status"></p>
+<textarea id="backup" rows="3" placeholder="Kode cadangan"></textarea>
+<div class="days"><button id="exp">Buat kode cadangan</button><button id="imp">Pulihkan dari kode</button></div>
+<button id="reset" style="margin-top:8px;width:100%">Hapus semua progres</button>
+</main>
+
+<div id="timer" role="timer">
+<span id="clock">0:00</span>
+<button data-t="90">90 dtk</button><button data-t="120">2 mnt</button><button data-t="180">3 mnt</button><button data-t="0">Stop</button>
+</div>
+
+<script>
+const P={
+SEN:["Push strength","Dada, bahu, triceps",[["Standard push-up",3,"8–12 rep"],["Weighted push-up / bench press",3,"6–10 rep"],["Pike push-up",3,"6–10 rep"],["Dips (assisted jika perlu)",3,"6–10 rep"],["Lateral raises",3,"12–15 rep"],["Triceps pushdown",2,"12–15 rep"]]],
+SEL:["Pull strength","Punggung, biceps",[["Pull-up",4,"3–5 rep"],["Australian row",3,"8–12 rep"],["Lat pulldown",3,"8–12 rep"],["Negative pull-up",2,"3 rep. Jika lelah, ganti scapular pull-up"],["Face pull",3,"12–15 rep"],["Biceps curl",2,"10–12 rep"],["Dead hang",2,"20–30 detik"]]],
+RAB:["Recovery","Pemulihan aktif",[["Jalan santai",1,"20–30 menit"],["Mobilitas bahu dan pinggul",1,"ringan"],["Peregangan",1,"ringan"]]],
+KAM:["Legs & core","Tubuh bagian bawah dan inti",[["Barbell squat",3,"6–10 rep"],["Romanian deadlift",3,"8–10 rep"],["Bulgarian split squat",3,"8 rep per kaki"],["Calf raises",3,"15 rep"],["Hanging knee raises",3,"10–12 rep"],["Hollow body hold",3,"20–30 detik"]]],
+JUM:["Skill","Kerjakan saat tubuh segar",[["Wall handstand hold",4,"20–30 detik"],["Scapular pull-up",3,"8–10 rep"],["Tuck front lever hold",4,"8–12 detik. Boleh dibantu kaki"],["L-sit progression",3,"10–15 detik"],["Hollow body hold",3,"20 detik"]]],
+SAB:["Upper hypertrophy","Volume otot dan teknik",[["Incline dumbbell press",3,"8–12 rep"],["Chin-up",3,"4–6 rep"],["Seated cable row",3,"10–12 rep"],["Decline push-up",2,"8–12 rep"],["Dumbbell shoulder press",2,"8–12 rep"],["Hammer curl",2,"10–12 rep"]]],
+MIN:["Istirahat penuh","Sesi terlewat tidak perlu diganti dobel",[]]};
+const D=Object.keys(P),TRAIN=["SEN","SEL","KAM","JUM","SAB"];
+const T=[["Push-up","10–20","20–25 rep"],["Pull-up","4–6","8–10 rep"],["Wall handstand","?","30–45 detik"],["Hollow hold","?","30–40 detik"],["Tuck front lever","?","10–15 detik"]];
+let S={w:1,d:D[(new Date().getDay()+6)%7],sets:{},notes:{},tests:{}},canSave=!!window.storage,tm,end;
+const $=id=>document.getElementById(id);
+const sets=(n,w)=>(w===4||w===8)&&n>1?n-1:n;
+function prog(w,d){let done=0,all=0;P[d][2].forEach((e,i)=>{const n=sets(e[1],w);all+=n;done+=Math.min(n,S.sets[w+d+i]||0)});return all?done/all:0}
+async function save(){if(!canSave)return;try{if(!await window.storage.set("kali",JSON.stringify(S),false))throw 1}catch(e){$("status").textContent="Gagal menyimpan. Salin kode cadangan."}}
+function render(){
+ const w=S.w,d=S.d;
+ let g="<span></span>"+TRAIN.map(x=>`<span>${x}</span>`).join(""),sum=0,full=0;
+ for(let i=1;i<=12;i++){g+=`<span>M${i}</span>`;TRAIN.forEach(x=>{const p=prog(i,x);sum+=p;if(p===1)full++;g+=`<button class="${i===w&&x===d?"sel":""}" data-go="${i}|${x}" aria-label="Minggu ${i} ${x}, ${Math.round(p*100)}%"><i style="width:${p*100}%"></i></button>`})}
+ $("grid").innerHTML=g;
+ $("total").style.width=sum/60*100+"%";
+ $("totalText").textContent=`${full} dari 60 sesi latihan selesai`;
+ $("days").innerHTML=D.map(x=>`<button class="${x===d?"sel":""}" data-go="${w}|${x}">${x}</button>`).join("");
+ const phase=w<5?["Adaptasi","Konsistensi dan teknik. Sisakan 2–3 repetisi sebelum gagal."]:w<9?["Progressive overload","Naikkan repetisi, beban, dan durasi secara bertahap."]:["Pengembangan","Perkuat fondasi menuju skill intermediate."];
+ let h=`<h2>Minggu ${w}: ${P[d][0]}</h2><p>${P[d][1]}</p><p><b>Fase ${phase[0]}.</b> ${phase[1]}</p>`;
+ if(w===4||w===8)h+=`<div class="note">Minggu deload. Set sudah dikurangi agar tubuh pulih.</div>`;
+ if(w===12)h+=`<div class="note">Akhir program. Isi tes kemampuan di bawah.</div>`;
+ P[d][2].forEach((e,i)=>{const k=w+d+i,n=sets(e[1],w),c=S.sets[k]||0;
+  h+=`<div class="ex ${c>=n?"done":""}"><b>${e[0]}</b><small>${n} set × ${e[2]}</small><div class="sets">${Array.from({length:n},(_,j)=>`<button class="${j<c?"on":""}" data-set="${k}|${j+1}" aria-pressed="${j<c}" aria-label="Set ${j+1}">${j<c?"✓":j+1}</button>`).join("")}</div><input data-note="${k}" placeholder="Catat rep, beban, atau durasi" aria-label="Catatan ${e[0]}"></div>`});
+ if(!P[d][2].length)h+=`<div class="note">Hari ini tidak ada latihan. Tidur cukup dan makan yang baik.</div>`;
+ $("session").innerHTML=h;
+ document.querySelectorAll("[data-note]").forEach(el=>el.value=S.notes[el.dataset.note]||"");
+ $("targets").innerHTML=T.map((t,i)=>`<label for="t${i}">${t[0]}</label><p>Awal ${t[1]}, target ${t[2]}</p><input id="t${i}" data-test="${i}" placeholder="Hasil minggu ${w}">`).join("");
+ T.forEach((_,i)=>$("t"+i).value=S.tests[w+"-"+i]||"");
+}
+document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+ if(b.dataset.go){const[w,d]=b.dataset.go.split("|");S.w=+w;S.d=d}
+ else if(b.dataset.set){const[k,n]=b.dataset.set.split("|");S.sets[k]=S.sets[k]==n?n-1:+n}
+ else if(b.dataset.t!==undefined)return timer(+b.dataset.t);
+ else return;
+ render();save()});
+document.addEventListener("input",e=>{const x=e.target.dataset;if(x.note)S.notes[x.note]=e.target.value;else if(x.test)S.tests[S.w+"-"+x.test]=e.target.value;else return;save()});
+function timer(s){clearInterval(tm);end=Date.now()+s*1000;const t=()=>{const l=Math.max(0,Math.round((end-Date.now())/1000));$("clock").textContent=Math.floor(l/60)+":"+String(l%60).padStart(2,"0");if(!l){clearInterval(tm);if(s&&navigator.vibrate)navigator.vibrate(400)}};t();if(s)tm=setInterval(t,250)}
+$("exp").onclick=()=>{$("backup").value=JSON.stringify(S);$("backup").select();$("status").textContent="Salin kode ini dan simpan di catatan HP."};
+$("imp").onclick=()=>{try{const x=JSON.parse($("backup").value);if(!x.sets||!x.notes||!x.tests||!P[x.d])throw 1;S=x;render();save();$("status").textContent="Progres dipulihkan."}catch(e){$("status").textContent="Kode tidak valid. Tempel seluruh kode cadangan."}};
+let armed=false;
+$("reset").onclick=()=>{if(!armed){armed=true;$("reset").textContent="Ketuk sekali lagi untuk menghapus";return}armed=false;$("reset").textContent="Hapus semua progres";S.sets={};S.notes={};S.tests={};render();save()};
+(async()=>{
+ if(canSave){try{const r=await window.storage.get("kali",false);const x=JSON.parse(r.value);S={...x,d:S.d}}catch(e){if(e.code==="read_failed")canSave=false}}
+ $("status").textContent=canSave?"Progres tersimpan otomatis.":"Penyimpanan otomatis tidak aktif di sini. Buat kode cadangan sebelum menutup halaman.";
+ render()})();
+</script>
+</body>
+</html>
